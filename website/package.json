@@ -1,0 +1,44 @@
+{
+  "name": "pacekit-docs",
+  "version": "1.0.0",
+  "private": true,
+  "overrides": {
+    "css-what": "8.1.0",
+    "domutils": "4.1.2",
+    "parse5": "8.1.1",
+    "serialize-javascript": "7.1.7",
+    "tinypool": "2.2.0",
+    "uuid": "11.1.1",
+    "websocket-driver": "0.8.3",
+    "@docusaurus/bundler": {
+      "html-minifier-terser": "0.0.0-local"
+    },
+    "html-webpack-plugin": {
+      "html-minifier-terser": "0.0.0-local"
+    }
+  },
+  "scripts": {
+    "build": "docusaurus build --out-dir ../dist/docs",
+    "start": "docusaurus start"
+  },
+  "dependencies": {
+    "@docusaurus/core": "3.10.2",
+    "@docusaurus/preset-classic": "3.10.2",
+    "@mdx-js/react": "3.2.0",
+    "html-minifier": "5.8.4",
+    "react": "19.3.1",
+    "react-dom": "19.3.1"
+  },
+  "browserslist": {
+    "production": [
+      ">0.5%",
+      "not dead"
+    ],
+    "development": [
+      "last 1 chrome version"
+    ]
+  },
+  "workspaces": [
+    "minifier"
+  ]
+}

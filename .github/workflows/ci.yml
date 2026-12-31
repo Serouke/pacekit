@@ -1,0 +1,220 @@
+name: PaceKit CI/CD
+
+on:
+  push:
+    branches: ['**']
+    tags: ['v*.*.*']
+  pull_request:
+  schedule:
+    - cron: '17 4 * * 1'
+  workflow_dispatch:
+    inputs:
+      target:
+        description: 'Контур для имитации деплоя из master'
+        type: choice
+        options: [all, dev, test, prod]
+        default: all
+
+permissions:
+  contents: read
+
+jobs:
+  plan:
+    name: Select jobs
+    if: github.event.deleted != true
+    runs-on: ubuntu-latest
+    outputs:
+      build: ${{ steps.plan.outputs.build }}
+      targets: ${{ steps.plan.outputs.targets }}
+      release: ${{ steps.plan.outputs.release }}
+      publish: ${{ steps.plan.outputs.publish }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: ./.github/actions/node
+        with:
+          install: 'false'
+      - id: plan
+        env:
+          FORCE_BUILD: ${{ vars.FORCE_BUILD }}
+          PUBLISH_PAGES: ${{ vars.PUBLISH_PAGES }}
+          TARGET: ${{ inputs.target }}
+        run: node scripts/plan.js
+
+  quality:
+    if: github.event.deleted != true
+    uses: ./.github/workflows/quality.yml
+    permissions:
+      contents: read
+      actions: read
+      security-events: write
+    with:
+      unit: ${{ github.ref_type == 'branch' && (github.head_ref || github.ref_name) != 'master' }}
+
+  build:
+    name: Build application
+    needs: [plan, quality]
+    if: needs.plan.outputs.build == 'true'
+    runs-on: ubuntu-latest
+    outputs:
+      version: ${{ steps.version.outputs.value }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/node
+      - run: npm run build
+      - id: version
+        run: |
+          version=$(jq -er .version dist/version.json)
+          echo "value=$version" >> "$GITHUB_OUTPUT"
+          echo "### PaceKit $version" >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: pacekit-${{ github.sha }}
+          path: dist/
+          if-no-files-found: error
+          retention-days: 30
+
+  smoke:
+    name: Playwright · Chrome
+    needs: build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/node
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: pacekit-${{ github.sha }}
+          path: dist
+      - run: npm run smoke
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: failure()
+        with:
+          name: browser-failures
+          path: test-results/
+          if-no-files-found: ignore
+
+  simulate:
+    name: Dry run · ${{ matrix.target }}
+    needs: [plan, smoke]
+    if: needs.plan.outputs.targets != '[]'
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        target: ${{ fromJSON(needs.plan.outputs.targets) }}
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: pacekit-${{ github.sha }}
+          path: dist
+      - name: Validate artifact without publishing
+        env:
+          TARGET: ${{ matrix.target }}
+        run: |
+          test -s dist/index.html && test -s dist/app.js && test -s dist/app.css || exit 1
+          jq -e --arg sha "$GITHUB_SHA" '.sha == $sha' dist/version.json
+          version=$(jq -er .version dist/version.json)
+          echo "### $TARGET · $version · имитация деплоя пройдена" >> "$GITHUB_STEP_SUMMARY"
+
+  docs:
+    name: Docusaurus and Pages artifact
+    needs: [plan, smoke]
+    if: needs.plan.outputs.publish == 'true'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/node
+        with:
+          install: 'false'
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: pacekit-${{ github.sha }}
+          path: dist
+      - run: npm --prefix website ci --no-fund --no-audit
+      - run: npm run docs
+      - run: test -s dist/docs/index.html
+      - uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf # v5.0.1
+        with:
+          path: dist
+
+  pages:
+    name: Publish GitHub Pages
+    needs: [docs, simulate]
+    if: github.ref == 'refs/heads/master'
+    runs-on: ubuntu-latest
+    concurrency:
+      group: pages
+      cancel-in-progress: false
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - id: deploy
+        uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1
+
+  release:
+    name: GitHub Release
+    needs: [plan, simulate]
+    if: needs.plan.outputs.release == 'true' && github.ref_type == 'tag'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: ./.github/actions/node
+        with:
+          install: 'false'
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: pacekit-${{ github.sha }}
+          path: dist
+      - name: Prepare release notes and ZIP
+        run: |
+          node scripts/notes.js > notes.md
+          cat notes.md >> "$GITHUB_STEP_SUMMARY"
+          (cd dist && zip -rq "../pacekit-$GITHUB_REF_NAME.zip" .)
+      - name: Publish notes and archive
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "$GITHUB_REF_NAME" "pacekit-$GITHUB_REF_NAME.zip" \
+            --verify-tag --title "PaceKit $GITHUB_REF_NAME" --notes-file notes.md
+
+  notify:
+    name: Summary and Telegram
+    needs: [plan, quality, build, smoke, simulate, docs, pages, release]
+    if: always() && !cancelled() && github.event.deleted != true && github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/node
+        with:
+          install: 'false'
+      - name: Report job outcomes
+        env:
+          VERSION: ${{ needs.build.outputs.version }}
+          FAILED: ${{ contains(needs.*.result, 'failure') }}
+          BUILD: ${{ needs.build.result }}
+          SIMULATE: ${{ needs.simulate.result }}
+          PAGES: ${{ needs.pages.result }}
+          RELEASE: ${{ needs.release.result }}
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+        run: node scripts/notify.js

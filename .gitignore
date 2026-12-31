@@ -1,0 +1,14 @@
+node_modules/
+dist/
+website/.docusaurus/
+website/build/
+test-results/
+playwright-report/
+*.log
+junit.xml
+eslint-report.json
+.env
+.env.*
+.DS_Store
+.vscode/
+.idea/

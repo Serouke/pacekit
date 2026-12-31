@@ -1,0 +1,125 @@
+PaceKit | Local verification | Windows | 2026-12-31
+
+> node --version
+v24.19.0
+PASS
+
+> npm.cmd --version
+11.17.0
+PASS
+
+> npm.cmd ci --no-fund --no-audit
+
+added 84 packages in 2s
+PASS
+
+> npm.cmd run lint
+
+> pacekit@1.0.0 lint
+> eslint . --max-warnings=0
+
+PASS
+
+> node scripts/quality.js
+### Code Quality · ESLint
+
+| Файлы | Ошибки | Предупреждения |
+|---:|---:|---:|
+| 16 | 0 | 0 |
+
+PASS
+
+> npm.cmd run test:ci
+
+> pacekit@1.0.0 test:ci
+> node --test --test-reporter=spec --test-reporter-destination=stdout --test-reporter=junit --test-reporter-destination=junit.xml test/*.test.js
+
+✔ Telegram получает MarkdownV2 со статусом, версией и ссылкой (27.5472ms)
+✔ Без секретов сообщение пропускается, ошибка API не замалчивается (0.7678ms)
+✔ 10 км за 50 минут дают темп 5:00 и скорость 12 км/ч (1.3696ms)
+✔ Шаг 5 км и неполный последний отрезок (0.2414ms)
+✔ Округление на полумарафоне не накапливается (0.2305ms)
+✔ Для дистанции короче шага остаётся финиш (0.1433ms)
+✔ Округление темпа переносит секунды в минуты (0.1339ms)
+✔ Некорректные дистанции отклоняются (0.3958ms)
+✔ Время и шаг проходят проверку до расчёта (0.1813ms)
+✔ README не запускает сборку, FORCE_BUILD отменяет фильтр (2.2308ms)
+✔ Для обычных веток нет контура, у feature есть dev (0.3153ms)
+✔ В master публикацией управляет настройка Pages (0.1425ms)
+✔ Pull Request в master выбирает test и не публикует Pages (0.1566ms)
+✔ Расписание всегда собирает приложение без публикации (0.3344ms)
+✔ Из master вручную доступны все контуры и выбор одного (0.2514ms)
+✔ Только корректный тег создаёт релиз (0.4588ms)
+ℹ tests 16
+ℹ suites 0
+ℹ pass 16
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 115.1253
+PASS
+
+> npm.cmd run build
+
+> pacekit@1.0.0 build
+> node scripts/build.js
+
+PaceKit v1.0.0+local
+PASS
+
+> npm.cmd run smoke
+
+> pacekit@1.0.0 smoke
+> playwright test
+
+
+Running 2 tests using 1 worker
+
+  ok 1 e2e\pace.spec.js:3:1 › В браузере работают расчёт, смена дистанции и шаг таблицы (748ms)
+  ok 2 e2e\pace.spec.js:15:1 › На телефоне можно исправить ошибку и ввести дробь с запятой (241ms)
+
+  2 passed (2.3s)
+PASS
+
+> npm.cmd audit
+found 0 vulnerabilities
+PASS
+
+> npm.cmd --prefix website audit
+found 0 vulnerabilities
+PASS
+
+> npm.cmd run docs
+
+> pacekit@1.0.0 docs
+> npm --prefix website run build
+
+
+> pacekit-docs@1.0.0 build
+> docusaurus build --out-dir ../dist/docs
+
+[INFO] [ru] Creating an optimized production build...
+[webpackbar] i Compiling Client
+[webpackbar] i Compiling Server
+[webpackbar] √ Server: Compiled successfully in 476.38ms
+[webpackbar] √ Client: Compiled successfully in 674.74ms
+[SUCCESS] Generated static files in "..\dist\docs".
+[INFO] Use `npm run serve` command to test your build locally.
+PASS
+
+> actionlint.exe -color=false .github/workflows/ci.yml .github/workflows/quality.yml
+PASS
+
+> node work/qa.mjs
+Chrome: application and 3 documentation pages served at /pacekit/, no failed resources or JavaScript exceptions
+PASS
+
+Local checks only. Telegram is mocked. Hosted jobs and deployment need a GitHub run.
+
+Temporary Git copy | initial commit, README-only commit and source change
+> gitleaks git --redact --no-banner --log-opts="--all" .
+1:39PM INF 3 commits scanned.
+1:39PM INF scanned ~814601 bytes (814.60 KB) in 207ms
+1:39PM INF no leaks found
+PASS

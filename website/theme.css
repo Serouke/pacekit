@@ -1,0 +1,12 @@
+:root {
+  --ifm-color-primary: #294ada;
+  --ifm-color-primary-dark: #213fc7;
+  --ifm-color-primary-darker: #1e3ab6;
+  --ifm-color-primary-darkest: #172f93;
+  --ifm-color-primary-light: #415ee0;
+  --ifm-color-primary-lighter: #516ce4;
+  --ifm-color-primary-lightest: #7388eb;
+}
+[data-theme='dark'] { --ifm-color-primary: #a4baff }
+.navbar__title { font-style: italic; font-size: 1.35rem; letter-spacing: -.05em }
+.markdown h1 { font-size: 2.4rem }

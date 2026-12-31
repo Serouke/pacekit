@@ -1,0 +1,7 @@
+{
+  "name": "html-minifier-terser",
+  "private": true,
+  "version": "0.0.0-local",
+  "main": "index.js",
+  "description": "Local CommonJS adapter for the ESM html-minifier package"
+}

@@ -1,0 +1,91 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>PaceKit — план забега</title>
+  <meta name="description" content="Калькулятор темпа бега и времени прохождения контрольных отметок.">
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="./app.css">
+  <script defer src="./app.js"></script>
+</head>
+<body>
+  <header>
+    <div class="wrap bar">
+      <div class="brand">
+        <svg width="40" height="32" viewBox="0 0 42 32" aria-hidden="true">
+          <path fill="#2850ec" d="M1 28 16 4h9L10 28zm13 0L29 4h9L23 28z"/>
+          <path fill="#8da5ff" d="m27 28 7-11 6 11z"/>
+        </svg>
+        PaceKit
+      </div>
+      <span class="version">__VERSION__</span>
+    </div>
+  </header>
+  <main class="wrap">
+    <h1>План забега</h1>
+    <p class="lead">Задайте дистанцию и время финиша, чтобы рассчитать ровный темп.</p>
+    <div class="grid">
+      <section class="panel parameters" aria-label="Параметры забега">
+        <label for="km">Дистанция, км</label>
+        <div class="presets">
+          <button data-km="5">5 км</button>
+          <button data-km="10" aria-pressed="true">10 км</button>
+          <button data-km="21.0975">Полумарафон</button>
+          <button data-km="42.195">Марафон</button>
+        </div>
+        <input id="km" inputmode="decimal" value="10" autocomplete="off">
+        <fieldset>
+          <legend>Время на финише</legend>
+          <div class="clock">
+            <label><input id="hours" inputmode="numeric" value="00" maxlength="2">часы</label>
+            <b>:</b>
+            <label><input id="minutes" inputmode="numeric" value="50" maxlength="2">минуты</label>
+            <b>:</b>
+            <label><input id="seconds" inputmode="numeric" value="00" maxlength="2">секунды</label>
+          </div>
+        </fieldset>
+        <p id="error" role="alert"></p>
+      </section>
+      <section class="panel results" aria-label="Расчёт" aria-live="polite">
+        <svg viewBox="0 0 420 340" preserveAspectRatio="xMaxYMid slice" aria-hidden="true">
+          <defs>
+            <path id="lane" d="M530 -90 258 182C132 308 304 480 430 354L702 82"/>
+          </defs>
+          <g fill="none" stroke="#667cf4" stroke-width="1.5">
+            <use href="#lane" x="-4" y="-14"/>
+            <use href="#lane" x="9" y="-1"/>
+            <use href="#lane" x="22" y="12"/>
+            <use href="#lane" x="35" y="25"/>
+            <use href="#lane" x="48" y="38"/>
+            <use href="#lane" x="61" y="51"/>
+            <use href="#lane" x="74" y="64"/>
+          </g>
+          <path d="m306 116-53 53c-35 35-48 73-43 110" stroke="#c6ff78" stroke-width="5" fill="none"/>
+          <circle cx="306" cy="116" r="7" fill="#c6ff78"/>
+        </svg>
+        <span>Целевой темп</span>
+        <strong id="pace">—</strong>
+        <span class="unit">мин/км</span>
+        <div class="speed">Скорость <b id="speed">—</b></div>
+      </section>
+    </div>
+    <section class="panel splits" aria-labelledby="splits-title">
+      <div class="bar">
+        <h2 id="splits-title">Контрольные отметки</h2>
+        <label class="step">Шаг
+          <select id="step">
+            <option value="1">1 км</option>
+            <option value="5">5 км</option>
+            <option value="10">10 км</option>
+          </select>
+        </label>
+      </div>
+      <table>
+        <thead><tr><th>Дистанция</th><th>Время от старта</th></tr></thead>
+        <tbody id="rows"></tbody>
+      </table>
+    </section>
+  </main>
+</body>
+</html>
