@@ -44,3 +44,8 @@ test('Время и шаг проходят проверку до расчёта
     assert.throws(() => racePlan(10, ...args), RangeError);
   }
 });
+
+test('Finish is listed once when distance equals step', () => {
+  const { rows } = racePlan(5, 0, 25, 0, 5);
+  assert.deepEqual(rows, [{ km: 5, time: '0:25:00' }]);
+});
